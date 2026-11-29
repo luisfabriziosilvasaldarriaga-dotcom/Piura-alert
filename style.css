@@ -239,3 +239,23 @@ body::after {
 .chip-verde { background: #dcfce7; color: #166534; }
 .chip-amarillo { background: #fef3c7; color: #92400e; }
 .chip-rojo { background: #fee2e2; color: #991b1b; }
+/* ---------- AVISO DE UBICACIÓN Y CIUDADES ---------- */
+.aviso-ubic { display: flex; padding: 0; overflow: hidden; }
+.aviso-ubic[hidden] { display: none; }
+.av-barra { width: 10px; flex-shrink: 0; background: #64748b; }
+.av-azul { background: #1b6ca8; }
+.av-naranja { background: #f28c00; }
+.av-rojo { background: #d62828; }
+.av-verde { background: #2e9e4f; }
+.av-cuerpo { padding: 16px; flex: 1; }
+.av-cuerpo h3 { margin: 0 0 6px; font-size: 18px; }
+
+.sitios { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+.sitio { border-radius: 12px; padding: 10px 12px; border: 1px solid #e2e8f0; border-left: 6px solid #64748b; cursor: pointer; font-size: 13px; background: #fff; }
+.sitio:hover { background: #f8fafc; }
+.sitio b { display: block; font-size: 15px; color: var(--azul); }
+.sitio span { display: block; color: var(--gris); margin-top: 2px; }
+.sitio .st { font-weight: 700; color: var(--texto); margin-top: 6px; }
+.st-ahora { border-left-color: #1b6ca8; background: #eff6ff; }
+.st-pronto { border-left-color: #f28c00; background: #fff7ed; }
+.st-nada { border-left-color: #2e9e4f; }

@@ -650,10 +650,12 @@ function dibujarRecom(s) {
   if (maxViento >= 30) {
     items.push(["💨", "Viento de hasta " + Math.round(maxViento) + " km/h: cuidado con objetos sueltos y techos."]);
   }
+  consejosClima(datosPron.current.weather_code).forEach(function (it) { items.push(it); });
   items.push(["📢", "Revisa los avisos oficiales de SENAMHI e INDECI. Estas recomendaciones son orientativas."]);
 
   let html = "<h4>Recomendaciones para las próximas 24 horas en " + s.nombre + "</h4>" +
-    '<p class="nota" style="margin:0 0 8px">Acumulado previsto: <b>' + sumMm.toFixed(1) +
+    '<p class="nota" style="margin:0 0 8px">Ahora: <b>' + iconoClima(datosPron.current.weather_code) + " " +
+    descClima(datosPron.current.weather_code) + '</b> · Acumulado previsto: <b>' + sumMm.toFixed(1) +
     " mm</b> · Probabilidad máxima: <b>" + maxProb + "%</b></p>";
   items.forEach(function (it) {
     html += '<div class="rec"><span class="rec-ico">' + it[0] + "</span><span>" + it[1] + "</span></div>";
@@ -691,6 +693,7 @@ document.getElementById("estado").insertAdjacentHTML("afterend",
     '<button class="guia-btn" id="gInund"><b>🌊 ¿Qué calles se pueden inundar?</b><small>Zonas inundables de la ciudad de Piura</small></button>' +
     '<button class="guia-btn" id="gLluvia"><b>🌧️ ¿Dónde está lloviendo ahora?</b><small>Mapa de lluvia por horas</small></button>' +
     '<button class="guia-btn" id="gPico"><b>⏱️ ¿Cuándo y dónde llueve más?</b><small>Pico de lluvia de las próximas 48 h</small></button>' +
+    '<button class="guia-btn" id="gUbic"><b>📍 ¿Va a llover cerca de mí?</b><small>Aviso según tu ubicación</small></button>' +
     '<button class="guia-btn" id="gRecom"><b>☂️ ¿Qué me recomiendan hoy?</b><small>Paraguas, precauciones y más</small></button>' +
   '</div><p class="nota" id="guiaPico">Calculando el pico de lluvia…</p></div>');
 
@@ -739,3 +742,280 @@ document.getElementById("gPico").onclick = function () {
 document.getElementById("gRecom").onclick = function () {
   irA(document.getElementById("cardPron"));
 };
+
+
+// ============================================================
+// 5) AVISO SEGÚN TU UBICACIÓN, ESTADO DE LLUVIA POR CIUDAD Y
+//    RECOMENDACIONES SEGÚN EL CLIMA
+// ============================================================
+
+function esLluvia(code) {
+  return (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+}
+
+function descClima(code) {
+  if (code === 0) return "Despejado";
+  if (code === 1) return "Mayormente despejado";
+  if (code === 2) return "Parcialmente nublado";
+  if (code === 3) return "Nublado";
+  if (code === 45 || code === 48) return "Neblina";
+  if (code >= 51 && code <= 57) return "Llovizna";
+  if (code >= 61 && code <= 67) return "Lluvia";
+  if (code >= 80 && code <= 82) return "Chubascos";
+  if (code >= 95) return "Tormenta eléctrica";
+  return "Variable";
+}
+
+// Consejos según el tipo de clima
+function consejosClima(code) {
+  if (code === 0 || code === 1) {
+    return [["☀️", "Cielo despejado: evita el sol directo entre las 10 AM y las 4 PM, usa gorra o sombrero y bebe agua."]];
+  }
+  if (code === 2 || code === 3) {
+    return [["⛅", "Cielo con nubes: buen momento para salir, pero revisa la probabilidad de lluvia. La radiación solar puede ser alta aunque esté nublado."]];
+  }
+  if (code === 45 || code === 48) {
+    return [["🌫️", "Neblina: si manejas, usa luces bajas y reduce la velocidad."]];
+  }
+  if (code >= 51 && code <= 57) {
+    return [["🌦️", "Llovizna: lleva un paraguas ligero y ten cuidado con los pisos resbalosos."]];
+  }
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) {
+    return [["🌧️", "Está lloviendo: usa impermeable, maneja despacio y evita las zonas con agua acumulada."]];
+  }
+  if (code >= 95) {
+    return [["⛈️", "Tormenta eléctrica: busca refugio en un lugar cerrado, aléjate de árboles, postes y ríos, y evita usar aparatos conectados a la corriente."]];
+  }
+  return [];
+}
+
+// Dice si llueve ahora o si lloverá en las próximas 6 horas
+function evaluarLluvia(c, h, ini) {
+  const ahora = (c.precipitation >= 0.1) || esLluvia(c.weather_code);
+  let proxima = null, maxProb = 0, suma = 0;
+  for (let k = 1; k <= 6; k++) {
+    const mm = h.precipitation[ini + k] || 0;
+    const p = h.precipitation_probability[ini + k] || 0;
+    suma += mm;
+    if (p > maxProb) maxProb = p;
+    if (!proxima && (mm >= 0.2 || p >= 60)) proxima = { hora: h.time[ini + k], mm: mm, prob: p };
+  }
+  let tipo = "nada";
+  if (ahora) tipo = "ahora"; else if (proxima) tipo = "pronto";
+  const fuerte = (c.precipitation >= 5) || (c.weather_code >= 95);
+  return { tipo: tipo, proxima: proxima, maxProb: maxProb, suma: suma, fuerte: fuerte };
+}
+
+function distKm(lat1, lon1, lat2, lon2) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+// ----- Insertar las tarjetas nuevas debajo de "¿Qué quieres ver?" -----
+document.querySelector(".guia").insertAdjacentHTML("afterend",
+  '<div class="tarjeta aviso-ubic" id="avisoUbic" hidden></div>' +
+  '<div class="tarjeta" id="cardSitios">' +
+    '<h3>📍 ¿Está lloviendo en tu ciudad?</h3>' +
+    '<p class="descr">Estado de lluvia ahora y en las próximas 6 horas en cada ciudad monitoreada. ' +
+    'Haz clic en una ciudad para ver su detalle.</p>' +
+    '<p class="resumen" id="sitiosResumen">Cargando…</p>' +
+    '<div class="sitios" id="sitios"></div>' +
+  '</div>');
+
+// ----- Estado de lluvia por ciudad (incluye Tambogrande) -----
+async function cargarEstadoSitios() {
+  const caja = document.getElementById("sitios");
+  try {
+    const lats = SECTORES.map(function (x) { return x.lat; }).join(",");
+    const lons = SECTORES.map(function (x) { return x.lon; }).join(",");
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lats + "&longitude=" + lons +
+      "&current=temperature_2m,precipitation,weather_code" +
+      "&hourly=precipitation,precipitation_probability&timezone=America%2FLima&forecast_days=2";
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error("Error " + r.status);
+    const d = await r.json();
+    const lista = Array.isArray(d) ? d : [d];
+    const ini = Math.max(0, lista[0].hourly.time.indexOf(claveHoraLima()));
+
+    const filas = SECTORES.map(function (sec, i) {
+      return { s: sec, c: lista[i].current, ev: evaluarLluvia(lista[i].current, lista[i].hourly, ini) };
+    });
+    const orden = { ahora: 0, pronto: 1, nada: 2 };
+    filas.sort(function (a, b) { return orden[a.ev.tipo] - orden[b.ev.tipo]; });
+
+    let nAhora = 0, nPronto = 0, html = "";
+    filas.forEach(function (f) {
+      let texto, clase;
+      if (f.ev.tipo === "ahora") {
+        nAhora++; clase = "st-ahora";
+        texto = f.ev.fuerte ? "🌧️ Lluvia fuerte ahora" : "🌧️ Lloviendo ahora";
+      } else if (f.ev.tipo === "pronto") {
+        nPronto++; clase = "st-pronto";
+        texto = "☔ Lloverá cerca de las " + horaAmPm(f.ev.proxima.hora) + " (" + f.ev.proxima.prob + "%)";
+      } else {
+        clase = "st-nada";
+        texto = "☀️ Sin lluvia en las próximas 6 h";
+      }
+      html += '<div class="sitio ' + clase + '" data-id="' + f.s.id + '">' +
+        "<b>" + f.s.nombre + "</b>" +
+        "<span>" + iconoClima(f.c.weather_code) + " " + descClima(f.c.weather_code) + " · " +
+        Math.round(f.c.temperature_2m) + " °C</span>" +
+        '<span class="st">' + texto + "</span></div>";
+    });
+    caja.innerHTML = html;
+    document.getElementById("sitiosResumen").textContent =
+      "🌧️ " + nAhora + " de " + SECTORES.length + " ciudades con lluvia ahora · ☔ " + nPronto +
+      " con lluvia prevista en las próximas 6 horas · Actualizado " +
+      new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+
+    caja.querySelectorAll(".sitio").forEach(function (el) {
+      el.onclick = function () {
+        const sec = SECTORES.find(function (x) { return x.id === el.getAttribute("data-id"); });
+        mostrarDetalle(sec);
+        mapa.flyTo([sec.lat, sec.lon], 10);
+        irA(document.querySelector(".cuadricula"));
+      };
+    });
+  } catch (e) {
+    console.error(e);
+    document.getElementById("sitiosResumen").textContent =
+      "No se pudo cargar el estado de lluvia. Revisa tu conexión.";
+  }
+}
+
+// ----- Aviso según tu ubicación -----
+let ubicUsuario = null;
+let marcadorUsuario = null;
+
+async function cargarAvisoUbic() {
+  if (!ubicUsuario) return;
+  const caja = document.getElementById("avisoUbic");
+  caja.hidden = false;
+  try {
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + ubicUsuario.lat +
+      "&longitude=" + ubicUsuario.lon +
+      "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code" +
+      "&hourly=precipitation,precipitation_probability&timezone=America%2FLima&forecast_days=2";
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error("Error " + r.status);
+    const d = await r.json();
+    const c = d.current;
+    const ini = Math.max(0, d.hourly.time.indexOf(claveHoraLima()));
+    const ev = evaluarLluvia(c, d.hourly, ini);
+
+    // Sector monitoreado más cercano y su nivel de exposición
+    let cerca = SECTORES[0], dmin = Infinity;
+    SECTORES.forEach(function (sec) {
+      const dd = distKm(ubicUsuario.lat, ubicUsuario.lon, sec.lat, sec.lon);
+      if (dd < dmin) { dmin = dd; cerca = sec; }
+    });
+    const nivel = evaluar(cerca).nivel;
+    const expuesto = (nivel === "Alto" || nivel === "Muy alto");
+
+    // ¿Está en zona inundable de la ciudad de Piura?
+    const zona = clasificarPunto(ubicUsuario.lat, ubicUsuario.lon);
+
+    let titulo, color, resumen;
+    if (ev.tipo === "ahora") {
+      titulo = ev.fuerte ? "🌧️ Está lloviendo fuerte cerca de ti" : "🌧️ Está lloviendo cerca de ti";
+      color = ev.fuerte ? "av-rojo" : "av-azul";
+      resumen = "Según el modelo, ahora hay lluvia en tu ubicación (" + c.precipitation + " mm en la última hora).";
+    } else if (ev.tipo === "pronto") {
+      titulo = "☔ Va a llover pronto cerca de ti";
+      color = "av-naranja";
+      resumen = "Se espera lluvia alrededor de las " + horaAmPm(ev.proxima.hora) +
+        " (probabilidad " + ev.proxima.prob + "%).";
+    } else {
+      titulo = "✅ No se espera lluvia cerca de ti en las próximas 6 horas";
+      color = "av-verde";
+      resumen = "Probabilidad máxima de lluvia en las próximas 6 horas: " + ev.maxProb + "%.";
+    }
+
+    const items = [];
+    if (ev.tipo === "ahora") {
+      items.push(["☂️", "Usa paraguas o impermeable y evita mojarte."]);
+      items.push(["🚫", "Evita ríos, quebradas y zonas bajas; no cruces calles inundadas."]);
+    } else if (ev.tipo === "pronto") {
+      items.push(["☂️", "Lleva paraguas o impermeable."]);
+      items.push(["⏰", "Si puedes, termina tus actividades al aire libre antes de las " + horaAmPm(ev.proxima.hora) + "."]);
+      items.push(["🧹", "Revisa que canaletas y desagües cercanos estén libres."]);
+    } else {
+      items.push(["👍", "No necesitas paraguas por ahora, pero el clima puede cambiar: revisa de nuevo más tarde."]);
+    }
+    if (expuesto && ev.tipo !== "nada") {
+      items.push(["🏠", "Tu sector cercano (" + cerca.nombre + ") tiene exposición " + nivel.toUpperCase() + ": conoce tu ruta de evacuación y las zonas altas cercanas."]);
+    }
+    if (zona === "profunda" && ev.tipo !== "nada") {
+      items.push(["🌊", "Estás en una zona marcada como inundable PROFUNDA (mapa INDECI-OEA 2008): pon tus pertenencias en alto y ubica una ruta hacia zonas altas."]);
+    } else if (zona === "superficial" && ev.tipo !== "nada") {
+      items.push(["🌊", "Estás en una zona marcada como inundable SUPERFICIAL (mapa INDECI-OEA 2008): vigila el nivel del agua en la calle."]);
+    }
+    consejosClima(c.weather_code).forEach(function (it) { items.push(it); });
+    items.push(["📢", "Revisa los avisos oficiales de SENAMHI e INDECI. Esto es una estimación de modelo, no una alerta oficial."]);
+
+    let html = '<div class="av-barra ' + color + '"></div><div class="av-cuerpo">' +
+      "<h3>" + titulo + "</h3>" +
+      "<p><b>" + resumen + "</b></p>" +
+      '<p class="nota" style="margin:0 0 10px">Ahora en tu ubicación: ' + iconoClima(c.weather_code) + " " +
+      descClima(c.weather_code) + " · " + Math.round(c.temperature_2m) + " °C · Humedad " +
+      c.relative_humidity_2m + "% · Viento " + c.wind_speed_10m + " km/h<br>" +
+      "Sector monitoreado más cercano: " + cerca.nombre + " (a " + Math.round(dmin) + " km, exposición " + nivel + ")" +
+      " · Actualizado " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }) + "</p>";
+    items.forEach(function (it) {
+      html += '<div class="rec"><span class="rec-ico">' + it[0] + "</span><span>" + it[1] + "</span></div>";
+    });
+    html += '<p class="nota">Tu ubicación solo se usa en tu navegador y se envía a Open-Meteo para consultar el clima. ' +
+      "Esta página no la guarda.</p></div>";
+    caja.className = "tarjeta aviso-ubic";
+    caja.innerHTML = html;
+  } catch (e) {
+    console.error(e);
+    caja.innerHTML = '<div class="av-cuerpo"><p>No se pudo consultar el clima de tu ubicación. Revisa tu conexión.</p></div>';
+  }
+}
+
+// Botón "Mi ubicación": lleva al sector más cercano y muestra el aviso
+document.getElementById("btnUbic").onclick = function () {
+  if (!navigator.geolocation) {
+    alert("Tu navegador no permite geolocalización.");
+    return;
+  }
+  const caja = document.getElementById("avisoUbic");
+  caja.hidden = false;
+  caja.innerHTML = '<div class="av-cuerpo"><p>Obteniendo tu ubicación…</p></div>';
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    ubicUsuario = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    if (marcadorUsuario) mapa.removeLayer(marcadorUsuario);
+    marcadorUsuario = L.marker([ubicUsuario.lat, ubicUsuario.lon]).addTo(mapa).bindPopup("Estás aquí");
+
+    let mejor = SECTORES[0], dmin = Infinity;
+    SECTORES.forEach(function (sec) {
+      const dd = distKm(ubicUsuario.lat, ubicUsuario.lon, sec.lat, sec.lon);
+      if (dd < dmin) { dmin = dd; mejor = sec; }
+    });
+    mostrarDetalle(mejor);
+    cargarAvisoUbic();
+    irA(caja);
+  }, function () {
+    caja.innerHTML = '<div class="av-cuerpo"><p>No se pudo obtener tu ubicación. ' +
+      "Revisa los permisos de ubicación del navegador e inténtalo de nuevo.</p></div>";
+  }, { timeout: 15000 });
+};
+
+document.getElementById("gUbic").onclick = function () {
+  document.getElementById("btnUbic").click();
+};
+
+// Que la actualización automática también refresque ciudades y tu ubicación
+const actualizarTodoBase = actualizarTodo;
+actualizarTodo = async function () {
+  await actualizarTodoBase();
+  cargarEstadoSitios();
+  if (ubicUsuario) cargarAvisoUbic();
+};
+document.getElementById("btnActualizar").onclick = actualizarTodo;
+
+cargarEstadoSitios();
