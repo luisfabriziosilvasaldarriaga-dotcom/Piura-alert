@@ -1,110 +1,108 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PIURA ALERT</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
+<cabeza>
+  <meta conjunto de caracteres=„UTF-8">
+  <meta nombre="mirador" contenido="ancho=ancho del dispositivo, escala inicial=1">
+  <título>ALERTA PIURA</título>
+  <link rel="hoja de estilo" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <link rel="hoja de estilo" href="estilo.css">
+</cabeza>
+<cuerpo>
 
-  <header>
-    <div class="contenedor">
-      <h1>🌧️ PIURA ALERT</h1>
+  <cabecera>
+    <div clase="contenedor">
+      <h1 clase="título-logotipo">
+        <img src="logo-piura-alert.png" alt=„Logo PIURA ALERT" clase="logo-título">
+        ALERTA PIURA
+      </h1>
       <p>Sistema de monitoreo meteorológico y evaluación de exposición a inundaciones</p>
-      <span class="etiqueta-cabecera">Piura y Tumbes · Proyecto académico · Introducción a las TIC</span>
+      <span clase="etiqueta-cabecera">Piura y Tumbes · Proyecto académico · Introducción a las TIC</span>
     </div>
-  </header>
+  </cabecera>
 
-  <main class="contenedor">
+  <principal clase="contenedor">
 
-    <div class="tarjeta controles">
-      <label>Fuente de lluvia:
-        <select id="modo">
-          <option value="vivo">Open-Meteo (en vivo)</option>
-          <option value="oficial">Aviso SENAMHI N°220 (caso jun-2026)</option>
-          <option value="sim">Simulador de escenario</option>
-        </select>
-      </label>
+    <div clase="tarjeta controla">
+      <etiqueta>Fuente de luvia:
+        <seleccionar id="modo">
+          <opción valor="vivo">Open-Meteo (en vivo)</opción>
+          <opción valor="oficial">Aviso SENAMHI N°220 (caso junio-2026)</opción>
+          <opción valor="sim">Simulador de escenario</opción>
+        </seleccionar>
+      </etiqueta>
 
-      <label id="simBox" hidden>
+      <etiqueta id=„simBox" oculto>
         Lluvia simulada: <b id="simVal">20</b> mm/día
-        <input type="range" id="sim" min="0" max="60" value="20">
-      </label>
+        <entrada tipo="rango" id="sim" min="0" max="60" valor="20">
+      </etiqueta>
 
-      <button id="btnUbic">📍 Mi ubicación</button>
+      <botón id="btnUbic">📍 Mi ubicación</botón>
     </div>
 
-    <div id="estado" class="estado">Cargando datos…</div>
+    <div id="estado" clase="estado">Cargando datos…</div>
 
-    <div class="indicadores">
-      <div class="indicador"><small>Sectores monitoreados</small><b id="kSect">–</b></div>
-      <div class="indicador"><small>En nivel Alto o Muy alto</small><b id="kAlto">–</b></div>
-      <div class="indicador"><small>Lluvia máxima prevista</small><b id="kLluvia">–</b></div>
-      <div class="indicador"><small>Temperatura promedio</small><b id="kTemp">–</b></div>
+    <div clase="indicadores">
+      <div clase="indicador"><pequeño>Sectores monitoreados</pequeño><b id="kSect">–</b></div>
+      <div clase="indicador"><pequeño>En nivel Alto o Muy alto</pequeño><b id="kAlto">–</b></div>
+      <div clase="indicador"><pequeño>Lluvia máxima prevista</pequeño><b id="kLluvia">–</b></div>
+      <div clase="indicador"><pequeño>Temperatura promedia</pequeño><b id="kTemp">–</b></div>
     </div>
 
-    <div class="cuadricula">
-      <div class="tarjeta">
+    <div clase="cuadricula">
+      <div clase="tarjeta">
         <div id="mapa"></div>
       </div>
-      <aside>
-        <div class="tarjeta" id="detalle">
+      <aparte>
+        <div clase="tarjeta" id="detalle">
           <h3>Detalle del sector</h3>
           <p>Haz clic en un punto del mapa o en el ranking para ver por qué tiene ese nivel de exposición.</p>
         </div>
-        <div class="tarjeta">
+        <div clase="tarjeta">
           <h3>Ranking de exposición</h3>
           <ul id="ranking"></ul>
         </div>
-      </aside>
+      </aparte>
     </div>
 
-    <div class="graficos">
-      <div class="tarjeta">
+    <div clase="gráficos">
+      <div clase="tarjeta">
         <h3>Comparación de fuentes de lluvia</h3>
-        <div class="caja-grafico"><canvas id="grafLluvia"></canvas></div>
+        <div clase="caja-gráfico"><lienzo id=„grafLluvia"></lienzo></div>
       </div>
-      <div class="tarjeta">
+      <div clase="tarjeta">
         <h3>Sectores por nivel de exposición</h3>
-        <div class="caja-grafico"><canvas id="grafNiveles"></canvas></div>
+        <div clase="caja-gráfico"><lienzo id=„grafNiveles"></lienzo></div>
       </div>
     </div>
 
-    <div class="tarjeta">
-      <h3>Contexto oficial (CENEPRED, escenario jun-2026)</h3>
+    <div clase="tarjeta">
+      <h3>Contexto oficial (CENEPRED, escenario junio-2026)</h3>
       <p>Población en riesgo <b>Muy alto</b> por inundación en Piura y Tumbes: <b>40 917</b> personas.
          En riesgo <b>Alto</b>: <b>217 596</b> personas.
          (Fuente: CENEPRED, Tabla 3, con datos de INEI, MINSA y MINEDU).</p>
     </div>
 
-    <div class="tarjeta aviso">
-      <b>⚠️ Importante:</b> esta es una <b>estimación informativa</b> con fines académicos.
-      No es una alerta oficial ni asegura que ocurrirá una inundación.
+    <div clase="tarjeta aviso">
+      <b>⚠️ Importante:</b> esta es una <b>estimación informativa</b> con finos académicos.
+      No es una alerta oficial ni asegura que ocurre una inundación.
       Consulta siempre los avisos de
-      <a href="https://www.senamhi.gob.pe" target="_blank">SENAMHI</a> e
-      <a href="https://www.indeci.gob.pe" target="_blank">INDECI</a>.
+      <a href="https://www.senamhi.gob.pe" objetivo="_blank">SENAMHI</a> e
+      <a href="https://www.indeci.gob.pe" objetivo="_blank">INDECI</a>.
       <p id="fuente"></p>
     </div>
 
-  </main>
+  </principal>
 
-  <footer>
+  <pie>
     <div>Fuentes: SENAMHI (Aviso N°220), CENEPRED/SIGRID, INGEMMET, Open-Meteo, OpenStreetMap.</div>
     <div id="actualizado"></div>
-  </footer>
+  </pie>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-  <script src="datos.js"></script>
-  <script src="app.js"></script>
+  <guion src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></guion>
+  <guion src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></guion>
+  <guion src="datos.js"></guion>
+  <guion src="app.js"></guion>
+  <guion src="extra.js"></guion>
 
-</body>
+</cuerpo>
 </html>
-  <script src="datos.js"></script>
-  <script src="app.js"></script>
-
-    <script src="datos.js"></script>
-  <script src="app.js"></script>
-  <script src="extra.js"></script>
