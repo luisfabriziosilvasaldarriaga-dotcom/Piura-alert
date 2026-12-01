@@ -40,22 +40,6 @@ header p { margin: 6px 0 0; opacity: .9; }
   margin-top: 12px;
 }
 
-.titulo-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.logo-titulo {
-  width: 38px;
-  height: 38px;
-  object-fit: contain;
-  background: #ffffff;
-  border-radius: 50%;
-  padding: 2px;
-  flex-shrink: 0;
-}
-
 main { margin-top: -45px; }
 
 /* ---------- TARJETAS ---------- */
@@ -198,7 +182,6 @@ body::after {
 @media (max-width: 850px) {
   body::before, body::after { width: 60vw; opacity: .3; }
 }
-
 /* ---------- PRONÓSTICO, RADAR E INUNDACIÓN ---------- */
 .pron-cab { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; }
 .pron-cab label, .controles-radar label { font-size: 14px; font-weight: 600; color: var(--gris); }
@@ -251,13 +234,11 @@ body::after {
 .recom h4 { margin: 0 0 8px; font-size: 15px; color: var(--azul); }
 .rec { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; margin-bottom: 6px; background: #f8fafc; border-radius: 10px; font-size: 14px; }
 .rec-ico { font-size: 20px; line-height: 1.2; }
-
 /* ---------- ESTADO EN VIVO ---------- */
 .chip { display: inline-block; padding: 6px 12px; border-radius: 20px; background: #e2e8f0; font-size: 13px; font-weight: 600; color: #334155; }
 .chip-verde { background: #dcfce7; color: #166534; }
 .chip-amarillo { background: #fef3c7; color: #92400e; }
 .chip-rojo { background: #fee2e2; color: #991b1b; }
-
 /* ---------- AVISO DE UBICACIÓN Y CIUDADES ---------- */
 .aviso-ubic { display: flex; padding: 0; overflow: hidden; }
 .aviso-ubic[hidden] { display: none; }
